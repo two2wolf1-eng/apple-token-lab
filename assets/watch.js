@@ -6,12 +6,15 @@ const key='apple-class-1:', get=(s)=>{try{return localStorage.getItem(key+s)}cat
 let ch=-1,ri=-1,tab='chapters',lastStore=-1,lastMark=null,recent=Number(get('seek'))||0,typing=false
 const params=new URLSearchParams(location.search)
 const listenOnly=params.get('listen')==='1'
+const highDefinition=params.get('hd')==='1'&&!listenOnly
+let playedHere=false,networkTimer
+const targetTime=()=>pending?.t??(v.currentTime||0)
 const tLink=/^#t=(\d+(?:\.\d+)?)$/.exec(location.hash)
 const bounded=t=>Math.max(0,Math.min(Number(t)||0,pack.duration-.5))
 const requested=bounded(tLink?tLink[1]:0)
 let pending=tLink?{t:requested,play:false}:null
 let engine=null,loadingTimer,noticeTimer
-const tagLink=t=>'watch.html'+(listenOnly?'?listen=1':'')+'#t='+Number(t).toFixed(2)
+const tagLink=t=>'watch.html'+(listenOnly?'?listen=1':highDefinition?'?hd=1':'')+'#t='+Number(t).toFixed(2)
 function notice(msg){
  $('#notice').textContent=msg;clearTimeout(noticeTimer)
  noticeTimer=setTimeout(()=>{$('#notice').textContent=''},5000)
@@ -31,17 +34,26 @@ function updateLinks(){
  checkpoint()
 }
 function showModeTime(t){
+ const point='#t='+Math.max(0,t).toFixed(2)
+ $('#lightVideo').href=$('#lighter').href='watch.html'+point
+ $('#hdVideo').href='watch.html?hd=1'+point
  $('#listen').href='watch.html'+(listenOnly?'':'?listen=1')+'#t='+Math.max(0,t).toFixed(2)
 }
 function startPlaying(){
+ if(pending)pending.play=true
+ if(!v.getAttribute('src')&&!v.srcObject&&v.readyState<1){
+  if(!pending)pending={t:requested,play:true}
+  $('#loadingHint').textContent='准备好后将自动播放'
+  return
+ }
  if(v.ended){v.currentTime=0}
  v.play().catch(e=>{if(e.name!=='AbortError')notice('轻点播放按钮继续。')})
 }
 function ready(){
- clearTimeout(loadingTimer);$('#loading').hidden=true;$('#fail').hidden=true;setPlay()
+ clearTimeout(networkTimer);clearTimeout(loadingTimer);$('#loading').hidden=true;$('#fail').hidden=true;setPlay()
 }
 function onFailure(reason){
- clearTimeout(loadingTimer);$('#loading').hidden=true;$('#startFilm').hidden=true
+ clearTimeout(networkTimer);clearTimeout(loadingTimer);$('#loading').hidden=true;$('#startFilm').hidden=true
  $('#fail').hidden=false
  if(typeof reason==='string')$('#failText').textContent=reason
 }
@@ -58,7 +70,7 @@ function mark(need){
  lastMark=cur
 }
 function sync(force=false){
- const t=v.currentTime||0,idx=before(R,t),j=before(C,t),changed=ch!==j
+ const t=targetTime(),idx=before(R,t),j=before(C,t),changed=ch!==j
  if(force||idx!==ri||changed){
   ri=idx;ch=j;$('#spoken').textContent=R[ri][2];$('#now').textContent=C[ch][1]
   $('#prev').disabled=ri===0;$('#next').disabled=ri===R.length-1
@@ -72,7 +84,12 @@ function sync(force=false){
 }
 function go(t,play=true){
  t=bounded(t);$('#resume').hidden=true
- if(v.readyState<1){pending={t,play};if(play)v.play().catch(()=>{});return}
+ if(v.readyState<1){
+  pending={t,play};sync(true)
+  if(engine&&Math.abs(t-engine.startPosition)>1){engine.stopLoad();engine.startLoad(t)}
+  if(play)startPlaying()
+  return
+ }
  v.currentTime=t
  sync(true);if(play||v.readyState>1)put('seek',String(t))
  if(play)startPlaying()
@@ -113,7 +130,7 @@ function list(){
 }
 const toggle=()=>v.paused?startPlaying():v.pause()
 $('#speed').onchange=()=>{v.playbackRate=Number($('#speed').value);put('speed',$('#speed').value)}
-$('#back').onclick=()=>go(v.currentTime-10,!v.paused);$('#forth').onclick=()=>go(v.currentTime+10,!v.paused)
+$('#back').onclick=()=>go(targetTime()-10,!v.paused);$('#forth').onclick=()=>go(targetTime()+10,!v.paused)
 $('#repeat').onclick=()=>go(R[ri][0]);$('#prev').onclick=()=>go(R[Math.max(0,ri-1)][0]);$('#next').onclick=()=>go(R[Math.min(R.length-1,ri+1)][0])
 function resume(){let r=$('#resume');if(recent>10&&recent<pack.duration-4){r.hidden=false;r.textContent='续看 '+stamp(recent);r.onclick=()=>go(recent)}}
 const player=$('#viewer'),scrub=$('#scrub'),volume=$('#volume'),timeTip=$('#hoverTime')
@@ -132,7 +149,7 @@ function setSound(){
 }
 function setPlay(){
  const off=v.paused||v.ended
- $('#startFilm').hidden=(!off||v.currentTime>.3||listenOnly||!$('#fail').hidden||v.readyState<1)
+ $('#startFilm').hidden=(!off||(playedHere&&v.currentTime>.3)||listenOnly||!$('#fail').hidden)
  $('#playIcon').style.display=off?'':'none';$('#pauseIcon').style.display=off?'none':''
  $('#playPause').setAttribute('aria-label',off?'播放':'暂停')
 }
@@ -186,7 +203,7 @@ function controls(){
 }
 function timeFromLink(){
  const match=/^#t=(\d+(?:\.\d+)?)$/.exec(location.hash)
- if(!match||v.readyState<1)return false
+ if(!match)return false
  go(Number(match[1]),false);return true
 }
 window.addEventListener('hashchange',timeFromLink)
@@ -210,10 +227,10 @@ document.addEventListener('keydown',e=>{
  if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey||['INPUT','SELECT','VIDEO','TEXTAREA'].includes(e.target.tagName))return
  if(e.key==='/'){e.preventDefault();query.focus();query.select();return}
  if(['BUTTON','A'].includes(e.target.tagName)&&e.key===' ')return
- if(e.key===' '){e.preventDefault();toggle()}else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();go(v.currentTime+(e.key==='ArrowRight'?10:-10),!v.paused)}
+ if(e.key===' '){e.preventDefault();toggle()}else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();go(targetTime()+(e.key==='ArrowRight'?10:-10),!v.paused)}
 })
 $('#share').onclick=async()=>{
- const link=new URL(tagLink(v.currentTime),location.href).href
+ const link=new URL(tagLink(targetTime()),location.href).href
  try{await navigator.clipboard.writeText(link);notice('已复制 '+stamp(v.currentTime)+' 的课程链接。')}
  catch{window.prompt('复制这个时间点的链接',link)}
 }
@@ -226,18 +243,25 @@ $('#manualMark').onclick=()=>{
 $('#startFilm').onclick=startPlaying
 $('#listenCard').onclick=toggle
 $('#retry').onclick=()=>{
- try{history.replaceState({},'',tagLink(v.currentTime||requested))}catch{}
+ try{history.replaceState({},'',tagLink(targetTime()))}catch{}
  location.reload()
 }
 v.addEventListener('canplay',ready)
-v.addEventListener('playing',ready)
+v.addEventListener('playing',()=>{playedHere=true;ready()})
 v.addEventListener('waiting',()=>{
  if(v.paused||!$('#fail').hidden)return
  clearTimeout(loadingTimer)
- loadingTimer=setTimeout(()=>{if(v.readyState<3&&!v.paused)$('#loading').hidden=false},650)
+ loadingTimer=setTimeout(()=>{if(v.readyState<3&&!v.paused&&$('#fail').hidden){$('#loadingHint').textContent='正在缓冲';$('#loading').hidden=false}},650)
 })
 function setupStream(){
- const src='media/'+(listenOnly?'audio':'stream')+'.m3u8'
+ const src=listenOnly?'media/audio.m3u8':highDefinition?'media/stream.m3u8':'mobile/lesson.m3u8'
+ $('#qualities').hidden=listenOnly
+ $('#lighter').hidden=!highDefinition
+ $(highDefinition?'#hdVideo':'#lightVideo').setAttribute('aria-current','true')
+ networkTimer=setTimeout(()=>{
+  if(v.readyState>=2||!$('#fail').hidden)return
+  $('#loadingHint').textContent=highDefinition?'高清加载较慢，可切换流畅版':'网络较慢，可先阅读下方讲稿'
+ },9000)
  if(listenOnly){
   document.body.classList.add('audioOnly')
   $('#listenCard').hidden=false;$('#listen').textContent='切回视频'
@@ -249,8 +273,9 @@ function setupStream(){
  if(native&&(/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.vendor==='Apple Computer, Inc.')){
   v.src=src;return
  }
+ function attach(){
  if(window.Hls&&Hls.isSupported()){
-  engine=new Hls({startPosition:requested,capLevelToPlayerSize:true,backBufferLength:45,maxBufferLength:36,maxMaxBufferLength:60,maxBufferSize:5*1000*1000,enableWorker:true})
+  engine=new Hls({startPosition:targetTime(),capLevelToPlayerSize:true,backBufferLength:45,maxBufferLength:36,maxMaxBufferLength:60,maxBufferSize:5*1000*1000,enableWorker:true})
   let mediaRecovery=false
   engine.on(Hls.Events.ERROR,(ev,d)=>{
    if(!d.fatal)return
@@ -262,6 +287,12 @@ function setupStream(){
   engine.loadSource(src);engine.attachMedia(v)
  }else if(native)v.src=src
  else onFailure('当前浏览器无法播放分段视频。请换用新版 Chrome、Edge 或 Safari，也可以直接阅读讲稿。')
+ }
+ const script=document.createElement('script')
+ script.src='assets/hls.min.js'
+ script.onload=attach
+ script.onerror=()=>{if(native)v.src=src;else onFailure('播放器暂时没有加载成功，可以重试或阅读这一段讲稿。')}
+ document.head.append(script)
 }
 list();sync(true)
 controls()

@@ -10,7 +10,7 @@
 <meta property="og:title" content="在线课程 · 从一盏灯到“苹果”"><meta property="og:description" content="跟随动画手算 UTF-8，逐轮合并字节。按章或关键词跳转，支持音频和断点续看。">
 <meta property="og:type" content="website"><meta property="og:image" content="https://two2wolf1-eng.github.io/apple-token-lab/assets/poster.jpg">
 <meta property="og:locale" content="zh_CN">
-<link rel="stylesheet" href="assets/watch.css">
+<link rel="stylesheet" href="assets/watch.css?v=97196c8d59">
 </head>
 <body><div class="wrap"><header>
 <a class="brand" href="./" aria-label="返回课程首页"><img class="mark" src="assets/apple.svg" alt="" width="38" height="42">
@@ -22,8 +22,8 @@
 <video id="movie" controls playsinline preload="metadata" poster="assets/poster.jpg" aria-label="从一盏灯到苹果，完整课程"></video>
 <div id="listenCard" hidden><img src="assets/apple.svg" alt=""><div><span>随身听　·　普通话</span><h2 id="audioTitle"></h2></div><div id="audioText"></div></div>
 <button id="startFilm" type="button" aria-label="播放课程" hidden><svg width="31" height="31" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3L21 12L6 21Z"/></svg></button>
-<div class="load" id="loading" role="status"><b></b>正在准备课程</div>
-<div class="fail" id="fail" hidden><strong>这段媒体暂时没能加载。</strong><p id="failText">可以重试，或者先看这一段文字。</p><button id="retry">重新载入</button><a id="readInstead" href="read.html">读本章讲稿 →</a></div>
+<div class="load" id="loading" role="status"><b></b><span id="loadingHint">正在准备课程</span></div>
+<div class="fail" id="fail" hidden><strong>这段媒体暂时没能加载。</strong><p id="failText">可以重试，或者先看这一段文字。</p><button id="retry">重新载入</button><a id="lighter" href="watch.html" hidden>改用流畅版</a><a id="readInstead" href="read.html">读本章讲稿 →</a></div>
 </div>
 <div class="transport" hidden id="transport" role="group" aria-label="视频播放控制">
 <button id="playPause" aria-label="播放" title="播放或暂停">
@@ -40,12 +40,13 @@
 <div class="steps"><button id="back" title="后退 10 秒">−10 秒</button><button id="repeat">重看这段</button><button id="forth" title="快进 10 秒">+10 秒</button></div>
 <div class="pace"><button id="share" title="复制现在的时间点和链接">分享此处</button><button id="resume" hidden></button><select id="speed" aria-label="播放速度"><option value="0.75">0.75 倍</option><option value="0.9">0.9 倍</option><option value="1" selected>正常速度</option><option value="1.15">1.15 倍</option><option value="1.25">1.25 倍</option><option value="1.5">1.5 倍</option><option value="1.75">1.75 倍</option><option value="2">2 倍</option></select></div>
 </div>
+<div id="qualities" aria-label="视频清晰度"><span>画质</span><a href="watch.html" id="lightVideo">流畅 540p</a><a href="watch.html?hd=1" id="hdVideo">高清 1080p</a><small>切换时保留位置</small></div>
 <div class="line">
 <div class="lineHead"><h2 id="now"></h2><div><button id="prev">‹ 上一段</button><button id="next">下一段 ›</button></div></div>
 <p id="spoken"></p>
 <p id="source"></p><div class="contextLinks"><a href="read.html" id="read">阅读这一段 ↗</a><a href="lab.html" id="labHere">动手做实验 ↗</a><button id="manualMark" type="button">标记本章学完</button></div><div id="notice" role="status"></div>
 </div>
-<div id="keys"><span>按 <kbd>空格</kbd> 播放或暂停，用 <kbd>←</kbd> <kbd>→</kbd> 前后跳 10 秒，按 <kbd>/</kbd> 搜索讲稿。</span><span>普通话合成旁白　·　1080p 视频内含中文字幕</span></div>
+<div id="keys"><span>按 <kbd>空格</kbd> 播放或暂停，用 <kbd>←</kbd> <kbd>→</kbd> 前后跳 10 秒，按 <kbd>/</kbd> 搜索讲稿。</span><span>普通话合成旁白　·　视频内含中文字幕</span></div>
 </section>
 <aside aria-label="视频导航">
 <div class="picker"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#57716d" stroke-width="2.2"><circle cx="10" cy="10" r="7.3"/><path d="M15.5 15.5l6 6"/></svg>
@@ -55,7 +56,7 @@
 <div class="tip">试着搜 <button data-q="第一性原理">第一性原理</button>、<button data-q="104167">104167</button> 或 <button data-q="英果">英果</button>。点结果就能回到讲解现场。</div>
 </aside>
 </main></div>
-<script src="assets/lesson.js"></script>
-<script src="assets/hls.min.js"></script>
-<script src="assets/watch.js"></script>
+<noscript>播放课程需要启用 JavaScript，也可<a href="files/lesson.txt">直接读完整讲稿</a>。</noscript><script src="assets/lesson.js?v=11bb173a12"></script>
+
+<script src="assets/watch.js?v=fa1cf7648d"></script>
 </body></html>

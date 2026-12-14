@@ -17,7 +17,7 @@
 本站为静态网页。将整个目录放在支持 HTTPS 的静态服务器上，并保留相对路径。配置服务器时，建议将 m3u8 映射为 `application/vnd.apple.mpegurl`，m4s 映射为 `video/iso.segment`。使用本机预览服务器时，通过 HTTP 打开首页，使浏览器可以正常加载分段媒体。
 
 - `index.html` 是课程首页，其他三个入口分别为 `watch.html`、`read.html` 和 `lab.html`。
-- `media/` 存放 HLS 播放列表和音视频分段。随身听只取音频。
+- `mobile/` 是默认的 540p 流畅版，`media/` 是 1080p 高清版。两者均使用 HLS 分段。随身听只取音频。
 - `files/` 存放讲稿、时间表与字幕。图文和实验使用的数据在 `assets/` 中。
 
 ## 来源与许可

@@ -7,6 +7,7 @@ const utf=t=>Array.from(encoder.encode(t))
 const unutf=seq=>decoder.decode(Uint8Array.from(seq))
 const hx=seq=>Array.from(seq,n=>n.toString(16).toUpperCase().padStart(2,'0')).join(' ')
 const ts=s=>[Math.floor(s/3600),Math.floor(s/60)%60,Math.floor(s)%60].map(n=>String(n).padStart(2,'0')).join(':')
+let updateCounts=null
 const classics=['苹果','苹果','苹果','果','果','英'];
 function count(rows){
  const map=new Map()
@@ -101,7 +102,7 @@ function render(){
  if(!round)show('#merges',elem('tr',{},elem('td',{class:'empty',colspan:4},'已有基础编号 0 至 255。完成第一轮后，新词条会显示在这里。')))
  show('#note','第 '+round+' 轮，词表新增 '+round+' 项，六条记录的内容位置减少了 '.replace('六条记录',run.texts.length+' 条记录')+(run.states[0].size-v.size)+' 个。')
  if(typeof refreshProbe==='function')refreshProbe()
- if(document.body.dataset.qready==='1')freeQ()
+ if(updateCounts)updateCounts()
 }
 $('#back').onclick=()=>go(round-1);$('#next').onclick=()=>go(round+1)
 $('#play').onclick=()=>{if(timer!==null){pause();return}if(round===run.rules.length)go(0);if(!run.rules.length)return;$('#play').textContent='暂停演示';timer=setInterval(()=>go(round+1,true),2400)}
@@ -168,176 +169,27 @@ $('#uinput').addEventListener('input',()=>{uidx=0;ucalc()})
 all('[data-u]').forEach(b=>b.onclick=()=>{$('#uinput').value=b.dataset.u;uidx=0;ucalc()})
 ucalc()
 
-const examples=['苹果','英果','苹','果','英','发布','发布了','苹果很甜。','苹果发布了新款手机。']
-const order=[104167,106747,113031,58405,1773,90447,27773]
-const qlab=id=>meta.tokens[String(id)]
-let activeID=104167,dim=0,currentVec=null,peak=0,backing=null
-const canvas=$('#heat'),ctx=canvas.getContext('2d',{alpha:false})
-function getValues(i){
- const b=atob(meta.bf[String(i)]), view=new DataView(new ArrayBuffer(4))
- return Array.from({length:3584},(_,k)=>{
-  view.setUint16(2,b.charCodeAt(k*2)|(b.charCodeAt(k*2+1)<<8),true);return view.getFloat32(0,true)
- })
-}
-function paintRow(){
- const f=document.createElement('canvas');f.width=1024;f.height=896
- const c=f.getContext('2d',{alpha:false});c.fillStyle='#102c36';c.fillRect(0,0,1024,896)
- const zero=[32,61,71],neg=[255,136,107],pos=[115,231,196]
- for(let j=0;j<currentVec.length;j++){
-  const v=currentVec[j],end=v<0?neg:pos,t=Math.pow(Math.abs(v)/peak,.65)
-  c.fillStyle='rgb('+zero.map((n,u)=>Math.round(n+(end[u]-n)*t)).join(',')+')'
-  c.fillRect(j%64*16,Math.floor(j/64)*16,15,15)
+let loadingExamples=false
+function enterQ(){
+ if(loadingExamples)return
+ loadingExamples=true
+ const script=document.createElement('script')
+ script.src='assets/qwen-demo.js'
+ script.onerror=()=>{
+  loadingExamples=false
+  show('#qstats','暂时没有加载到示例。',elem('button',{onclick:enterQ},'重新加载'))
+  script.remove()
  }
- backing=f
+ document.head.append(script)
 }
-function setDim(n){
- dim=Math.min(3583,Math.max(0,n))
- const x=dim%64,y=Math.floor(dim/64)
- ctx.drawImage(backing,0,0)
- ctx.strokeStyle='#061d22';ctx.lineWidth=6;ctx.strokeRect(x*16+1,y*16+1,14,14)
- ctx.lineWidth=3.2;ctx.strokeStyle='#fff4b8';ctx.strokeRect(x*16+1,y*16+1,14,14)
- show('#wtxt','第 '+(dim+1)+' 维')
- show('#wposition','第 '+(y+1)+' 行　·　第 '+(x+1)+' 列')
- show('#wval',String(currentVec[dim]));$('#dimslider').value=dim+1
- show('#dimdesc','维度序号等于前面 '+y+' 行的格数加上当前列号。')
- show('#minis',elem('span',{},y+' × 64 + '+(x+1)+' = '+(dim+1)))
-}
-function chooseRow(id){
- if(!meta.bf[String(id)])return
- activeID=Number(id);$('#wtok').value=String(id);currentVec=getValues(id);peak=Math.max(...currentVec.map(Math.abs))
- show('#neg','负值  −'+peak.toFixed(5));show('#pos','正值  +'+peak.toFixed(5))
- all('#qoutput [data-lookup]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.lookup)===activeID)))
- paintRow();setDim(dim)
-}
-function showQ(txt,result){
- const rec=result||meta.records[txt]
- all('#qexamples button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===txt)))
- show('#qids','['+rec.ids.join(', ')+']')
- const tokens=rec.pieces.flatMap(z=>z[z.length-1].items)
- let first
- show('#qoutput',...tokens.map(t=>{
-  if(qlab(t.id)){
-   if(!first)first=t.id
-   return elem('button',{class:'qlink','data-lookup':t.id,'aria-pressed':false,title:'查看这一行输入向量',onclick:()=>chooseRow(t.id)},t.lab,elem('small',{},String(t.id)))
-  }
-  return elem('span',{class:'qlink',title:t.hx||t.lab},t.lab,elem('small',{},String(t.id)))
- }))
- const lines=rec.pieces.flatMap(p=>p.slice(1))
- $('#trace').hidden=!lines.length
- show('#qtrace',...lines.map((m,j)=>elem('tr',{},elem('td',{},String(j+1)),elem('td',{},m.pair.map(z=>'['+z.lab+']').join(' + ')+' → '+m.new.lab),elem('td',{},String(m.rank)),elem('td',{},String(m.new.id)))))
- if(first)chooseRow(first)
-}
-show('#wtok',...order.map(i=>elem('option',{value:i},qlab(i)+'　 /　'+i)))
-show('#qexamples',...examples.map(s=>elem('button',{onclick:()=>showQ(s)},s)))
-$('#wtok').onchange=e=>chooseRow(e.target.value)
-$('#dimslider').oninput=e=>setDim(Number(e.target.value)-1)
-all('[data-dim]').forEach(b=>b.onclick=()=>setDim(Number(b.dataset.dim)-1))
-function hover(e){
- const r=canvas.getBoundingClientRect(),x=Math.max(0,Math.min(63,Math.floor((e.clientX-r.left)/r.width*64))),y=Math.max(0,Math.min(55,Math.floor((e.clientY-r.top)/r.height*56)))
- if(dim!==y*64+x)setDim(y*64+x)
-}
-canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')hover(e)})
-canvas.addEventListener('click',hover)
-canvas.addEventListener('keydown',e=>{
- const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-64,ArrowDown:64}[e.key]
- if(delta){e.preventDefault();setDim(dim+delta)}
-})
-$('#savevec').onclick=()=>{
- const csv='\uFEFF维度,Token ID,输入向量值\r\n'+currentVec.map((v,j)=>[j+1,activeID,v].join(',')).join('\r\n')+'\r\n'
- const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const b=elem('a',{download:'Qwen2.5_输入向量_'+activeID+'.csv',href:url});b.click();setTimeout(()=>URL.revokeObjectURL(url),2500)
-}
-show('#lic',meta.license)
-showQ('苹果')
 
-const byPair=new Map(),extraBySpelling=new Map(),revBytes=Array(256)
-const pairStride=200000,keys=meta.q.lookup
-keys.forEach((i,b)=>{revBytes[i]=b})
-const binaryRules=Uint8Array.from(atob(meta.q.pairs),c=>c.charCodeAt(0)),dv=new DataView(binaryRules.buffer)
-for(let p=0;p<binaryRules.length;p+=8)byPair.set(dv.getUint32(p,true)*pairStride+dv.getUint32(p+4,true),p/8+256)
-const escapeForRegex=s=>s.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&')
-const specialParts=new RegExp('('+meta.q.extra.map(([s,i])=>{extraBySpelling.set(s,i);return escapeForRegex(s)}).join('|')+')','gu')
-const qsegments=/'(?:[sStTmMdD]|[rR][eE]|[vV][eE]|[lL][lL])|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}| ?[^\p{White_Space}\p{L}\p{N}]+[\r\n]*|\p{White_Space}*[\r\n]+|\p{White_Space}+(?![^\p{White_Space}])|\p{White_Space}+/gu
-function qinfo(id,bytes){
- let lab
- try{lab=unutf(bytes).replaceAll(' ','␣').replaceAll('\t','⇥').replaceAll('\n','↵').replaceAll('\r','␍').replaceAll('\0','␀')}
- catch{lab=hx(bytes)}
- if(!lab)lab=hx(bytes)
- return {id,bytes,lab,hx:hx(bytes)}
-}
-function segmentTrace(chunk){
- const bytes=utf(chunk),arr=bytes.map(n=>qinfo(keys[n],[n]))
- const history=[{items:null}]
- while(arr.length>1){
-  let id=Infinity,pos=-1
-  for(let j=0;j+1<arr.length;j++){
-   const candidate=byPair.get(arr[j].id*pairStride+arr[j+1].id)
-   if(candidate!==undefined&&candidate<id){pos=j;id=candidate}
-  }
-  if(pos===-1)break
-  const a=arr[pos],b=arr[pos+1],x=qinfo(id,a.bytes.concat(b.bytes))
-  arr.splice(pos,2,x)
-  history.push({rank:id-256,pair:[a,b],new:x})
- }
- history[history.length-1].items=arr
- return history
-}
-function qencode(t){
- let pieces=[]
- for(const part of t.split(specialParts)){
-  if(!part)continue
-  if(extraBySpelling.has(part)){pieces.push([{items:[qinfo(extraBySpelling.get(part),utf(part))]}]);continue}
-  const nfc=part.normalize('NFC')
-  for(const m of nfc.matchAll(qsegments))pieces.push(segmentTrace(m[0]))
- }
- const tokens=pieces.flatMap(trace=>trace[trace.length-1].items)
- return {pieces,ids:tokens.map(x=>x.id),tokens}
-}
-function freeQ(){
- const t=$('#qs').value,rec=qencode(t),tokens=rec.tokens
- showQ(t,rec)
- const result=unutf(tokens.flatMap(z=>z.bytes)),toy=utf(t)
- const teach=run.rules.slice(0,round).reduce((u,m)=>joinPair(u,m),toy)
- show('#qstats','输入 '+Array.from(t).length+' 个码点、'+toy.length+' 字节。千问用 '+tokens.length+' 个 Token，教学词表第 '+round+' 轮用 '+teach.length+' 个。'+(t!==result?' 千问对文字做了 NFC 规范化。':''))
- show('#qbytes',tokens.length?('拼回字节后得到 '+JSON.stringify(result)+'。　␣ 表示空格，↵ 表示换行，⇥ 表示制表符。'):'输入一段文字，或点选上方的例子。')
- show('#qhint',tokens.some(t=>qlab(t.id))?'点选绿色词条查看真实向量。仅提供下方列出的七行，其他词条可查看编号。':'这段文字不含七个已取样的词条。下方仍可独立查看这七行向量。')
-}
-$('#qs').oninput=freeQ
-all('#qexamples button').forEach(b=>b.onclick=()=>{$('#qs').value=b.textContent;freeQ()})
-freeQ()
-document.body.dataset.qready='1'
-const moreIDs=new Map(meta.q.extra.map(([s,id])=>[id,utf(s)]))
-function qrowBytes(id){
- if(id<256)return [revBytes[id]]
- if(id>=151643)return moreIDs.get(id)
- const off=(id-256)*8
- return qrowBytes(dv.getUint32(off,true)).concat(qrowBytes(dv.getUint32(off+4,true)))
-}
-function reverseInput(){
- const txt=$('#revinput').value.trim().replace(/^\[/,'').replace(/\]$/,'').trim()
- show('#revhx','');show('#revdecoded','');show('#revnote','')
- if(!txt){show('#revnote','试填 104167，也可填入方括号中的一组编号。');return}
- const raw=txt.split(/[,，、\s]+/u)
- if(raw.some(n=>!/^\d+$/.test(n))){show('#revdecoded','请用十进制整数，彼此用逗号或空格隔开。');return}
- const ids=raw.map(Number)
- if(ids.some(id=>id<0||id>=151665)){show('#revdecoded','编号超出了 0 至 151664 的分词器范围。');return}
- if(ids.length>180){show('#revdecoded','一次最多查看 180 个编号。请分成几段再试。');return}
- const chunks=ids.map(qrowBytes)
- const first=ids[0];let showinfo=first>=151643?'第一个编号属于额外添加的条目。':first<256?'第一个编号是单字节词元。':'编号 '+first+' 的两个来源编号是 '+dv.getUint32((first-256)*8,true)+' 和 '+dv.getUint32((first-256)*8+4,true)+'。'
- const joint=chunks.flat();show('#revhx',chunks.map(a=>'['+hx(a)+']').join(' '))
- try{const s=unutf(joint);show('#revdecoded',s);show('#revnote',showinfo+' '+ids.length+' 个编号共取回 '+joint.length+' 字节。这里只查千问的词表。')}
- catch{show('#revdecoded','这串字节不完整或不合法，无法作为 UTF-8 解码。');show('#revnote',first===49943?'编号 49943 给出 E8 8B。它还差一个后续字节，试着在输入框末尾加一个空格，再加上 117。':showinfo+' 检查字节顺序，或补上属于同一字符的其他片段。')}
-}
-$('#revinput').addEventListener('input',reverseInput)
-$('#revcopy').onclick=()=>{$('#revinput').value=$('#qids').textContent;reverseInput()}
-$('#revsingle').onclick=()=>{$('#revinput').value='104167';reverseInput()}
-$('#revbad').onclick=()=>{$('#revinput').value='49943';reverseInput()}
-reverseInput()
 
 const panels={bpe:['bpe',8],unicode:['unicode',6],weights:['weights',12],probe:['bpe',10],embeddings:['weights',15],reverseLookup:['weights',12]}
 function navigate(key,update=true){
  if(!Object.hasOwn(panels,key))key='bpe'
  const [id,k]=panels[key]
  if(id!=='bpe')pause()
+ if(id==='weights')enterQ()
  all('.pane').forEach(el=>el.hidden=el.id!==id)
  all('nav [data-go]').forEach(b=>{if(b.dataset.go===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})
  $('#labRead').href='read.html#c'+String(k).padStart(2,'0')+'-talk'

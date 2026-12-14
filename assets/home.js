@@ -119,3 +119,9 @@ function updateProgress(){
 updateProgress()
 window.addEventListener('pageshow',updateProgress)
 window.addEventListener('storage',updateProgress)
+
+const phone=byId('phone')
+if(typeof phone.showModal==='function'){
+ byId('qrLink').onclick=e=>{e.preventDefault();phone.showModal()}
+ byId('closePhone').onclick=()=>phone.close()
+}

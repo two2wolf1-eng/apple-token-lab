@@ -57,7 +57,7 @@ function saveMark(){
  mark={ch,mode,loc:keepLocation(),extra:[demoRound,demoAdd,unitDelta,t260,peekStage]};
  let txt='已记下本章位置，可从目录返回。';
  try{localStorage.setItem(storeKey,JSON.stringify(mark))}catch{txt='本次打开期间可从目录返回。'}
- el('note').textContent=txt;el('markstatus').textContent=txt;displayMark();
+ el('note').textContent=txt;el('markstatus').textContent=txt;el('mobileSaved').textContent=txt;displayMark();
 }
 function chapterJump(k){
  const a=el('s'+k);if(a){menu(false);a.scrollIntoView({block:'start'});logScroll()}
@@ -82,7 +82,7 @@ function render(n,newMode=mode,scroll=true){
    p.append(a)
  }
  el('localnav').innerHTML=row.locs.map(v=>'<button data-sec="'+v[0]+'">'+safe(v[1])+'</button>').join('');
- el('note').textContent='';el('markstatus').textContent='';
+ el('note').textContent='';el('markstatus').textContent='';el('mobileSaved').textContent='';
  el('quiz').hidden=mode==='origin';
  el('quiz').innerHTML='<small>合上书，换个例子想一想</small><div class="qintro">第一性原理提醒我们，先找必要条件，再看约定能不能换。'+safe(row.card[0])+'</div><p>'+safe(row.card[1])+'</p><details><summary>对一对自己的解释</summary><p>'+safe(row.card[2])+'</p></details>';
  el('prev').disabled=ch===0;el('next').textContent=ch===16?'回到开场　↑':'下一章　→';
@@ -134,12 +134,21 @@ function search(v){
  for(let c of chapters){
   for(let [j,t] of c.find){
    let i=t.toLowerCase().indexOf(term);if(i===-1)continue;total++;
-   if(hits.length>=70)continue;
    let text=(i>15?'…':'')+safe(t.slice(Math.max(0,i-15),i))+'<mark>'+safe(t.slice(i,i+term.length))+'</mark>'+safe(t.slice(i+term.length,i+term.length+25))+(t.length-i-term.length>25?'…':'');
    hits.push('<button class="hit" data-ch="'+c.ch+'" data-id="'+j+'"><small>'+num(c.ch)+'　'+safe(c.short)+'</small>'+text+'</button>')
   }
  }
- el('results').innerHTML='<div class="count">'+(total?'找到 '+total+' 段'+(total>70?'，显示前 70 段':''):'没有找到，试试换个词。')+'</div>'+hits.join('')
+ const output=el('results');
+ output.innerHTML='<div class="count">'+(total?'找到 '+total+' 段':'没有找到，试试换个词。')+'</div>';
+ let cursor=0;
+ const more=document.createElement('button');
+ more.id='bookMore';more.className='bookmark';more.textContent='显示更多结果';
+ const addResults=()=>{
+  more.remove();
+  output.insertAdjacentHTML('beforeend',hits.slice(cursor,cursor+40).join(''));
+  cursor+=40;if(cursor<total)output.append(more)
+ };
+ more.onclick=addResults;addResults()
 }
 function searchHit(b){
  if(!b)return;
@@ -206,15 +215,24 @@ el('chapterlist').addEventListener('click',e=>{const b=e.target.closest('button'
 el('localnav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)chapterJump(+b.dataset.sec)});
 all('[data-mode]').forEach(b=>b.onclick=()=>switchMode(b.dataset.mode));
 el('query').addEventListener('input',e=>search(e.target.value));
-el('query').addEventListener('keydown',e=>{if(e.key==='Enter'&&el('query').value.trim())searchHit(document.querySelector('.hit'))});
+el('query').addEventListener('keydown',e=>{if(!e.isComposing&&e.keyCode!==229&&e.key==='Enter'&&el('query').value.trim())searchHit(document.querySelector('.hit'))});
 el('results').addEventListener('click',e=>searchHit(e.target.closest('.hit')));
 el('prev').onclick=()=>render(ch-1);el('next').onclick=()=>render((ch+1)%17);
 el('menu').onclick=()=>menu(!document.body.classList.contains('open'));
 el('closemenu').onclick=el('veil').onclick=()=>menu(false);
-el('bookmark').onclick=el('here').onclick=saveMark;
+el('saveMid').onclick=el('bookmark').onclick=el('here').onclick=saveMark;
 el('readmark').onclick=()=>{if(mark){if(mark.extra)[demoRound,demoAdd,unitDelta,t260,peekStage]=mark.extra;render(mark.ch,mark.mode);goBack(mark.loc);logScroll()}};
-function scale(delta){const a=keepLocation();let x=cap(parseInt(getComputedStyle(document.documentElement).getPropertyValue('--font'))+delta,15,26);document.documentElement.style.setProperty('--font',x+'px');el('grow').disabled=x===26;el('shrink').disabled=x===15;goBack(a);logScroll()}
+function scale(delta){const a=keepLocation();let x=cap(parseInt(getComputedStyle(document.documentElement).getPropertyValue('--font'))+delta,15,26);document.documentElement.style.setProperty('--font',x+'px');el('grow').disabled=x===26;el('shrink').disabled=x===15;
+ try{localStorage.setItem(storeKey+':size',String(x))}catch{}
+ goBack(a);logScroll()}
 el('grow').onclick=()=>scale(1);el('shrink').onclick=()=>scale(-1);
 window.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
 window.addEventListener('resize',()=>{if(innerWidth>950)menu(false);logScroll()});window.addEventListener('scroll',logScroll,{passive:true});window.addEventListener('hashchange',hash);
+try{
+ const size=Number(localStorage.getItem(storeKey+':size'));
+ if(Number.isInteger(size)&&size>=15&&size<=26){
+  document.documentElement.style.setProperty('--font',size+'px');
+  el('grow').disabled=size===26;el('shrink').disabled=size===15
+ }
+}catch{}
 displayMark();hash();

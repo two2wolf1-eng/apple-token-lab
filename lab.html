@@ -10,7 +10,7 @@
 <meta property="og:title" content="动手实验 · 从一盏灯到“苹果”"><meta property="og:description" content="输一个字，查看 UTF-8 编码。修改六条样本，训练一个小型分词器。用千问实测编号和输入向量。">
 <meta property="og:type" content="website"><meta property="og:image" content="https://two2wolf1-eng.github.io/apple-token-lab/assets/poster.jpg">
 <meta property="og:locale" content="zh_CN">
-<link rel="stylesheet" href="assets/lab.css">
+<link rel="stylesheet" href="assets/lab.css?v=f508287804">
 </head>
 <body>
 <header class="bar"><div class="frame headin">
@@ -69,11 +69,11 @@
 <div class="intro"><div><p class="eyebrow">动手实验　 /　第 12 至 15 章</p><h1>在千问里，查出“苹果”那一行</h1><p class="desc">固定使用 Qwen2.5-7B-Instruct 的公开版本。先看分词编号，再去输入嵌入矩阵中查一行真实参数。</p></div><div class="sidelink"><a href="watch.html#t=6369.16">▶　回看讲解　01:46:09</a></div></div>
 <section class="panel"><div class="rowhead"><h2>一段文字，怎样变成编号？</h2><span class="quiet">无聊天模板　/　不自动添加标记</span></div>
 <div class="buttons spaced" id="qexamples"></div>
-<div id="qcustom"><textarea id="qs" rows="2" maxlength="240" aria-label="千问自由分词" placeholder="输入中文、英文、符号或数字，立即计算" spellcheck="false">苹果</textarea><p class="smtext" id="qstats"></p></div>
+<div id="qcustom"><textarea id="qs" readonly rows="2" maxlength="240" aria-label="千问自由分词" placeholder="输入中文、英文、符号或数字，立即计算" spellcheck="false">苹果</textarea><p class="smtext" id="qstats" role="status">正在打开千问示例与向量…</p></div>
 <div class="lines spaced"><div><b>千问 Token ID</b><span class="mono" id="qids" aria-label="当前千问编号"></span></div><div><b>分词结果</b><div id="qoutput" class="tokline"></div></div></div>
 <p class="smtext" id="qbytes"></p><p class="smtext" id="qhint"></p><details id="trace"><summary>查看合并经过</summary><div class="listbox wide"><table><thead><tr><th>步骤</th><th>合并内容</th><th>规则顺序</th><th>新编号</th></tr></thead><tbody id="qtrace"></tbody></table></div><p class="smtext">按预分词片段分别回放，规则顺序从 0 开始。小的数字先执行。这里只能看到现成的合并规则，无法反推出原训练频次。</p></details>
 </section>
-<section class="panel spaced" id="reverseLookup"><div class="rowhead"><h2>把编号还原成文字</h2><div class="sidelink"><a href="watch.html#t=6667.32">▶　回看讲解　01:51:07</a></div></div><p class="smtext">可以输入一个编号，也可以输入一串编号。每个编号查出一段字节，再把整串字节一次性解码。</p><div class="buttons spaced"><input type="text" value="104167" aria-label="按千问编号反查" id="revinput" maxlength="900" autocomplete="off" spellcheck="false" style="flex:1 1 220px"><button id="revcopy">填入上面的编号</button><button id="revsingle">只查 104167</button><button id="revbad">试试半个字</button></div><div class="lines spaced"><div><b>逐项取出字节</b><span class="mono" id="revhx"></span></div><div><b>千问还原文字</b><strong aria-label="千问还原文字" id="revdecoded" style="white-space:pre-wrap"></strong></div></div><p class="smtext" id="revnote"></p></section>
+<section class="panel spaced" id="reverseLookup"><div class="rowhead"><h2>把编号还原成文字</h2><div class="sidelink"><a href="watch.html#t=6667.32">▶　回看讲解　01:51:07</a></div></div><p class="smtext">可以输入一个编号，也可以输入一串编号。每个编号查出一段字节，再把整串字节一次性解码。</p><div class="buttons spaced"><input type="text" value="104167" aria-label="按千问编号反查" id="revinput" readonly maxlength="16384" autocomplete="off" spellcheck="false" style="flex:1 1 220px"><button id="revcopy" disabled>填入上面的编号</button><button id="revsingle" disabled>只查 104167</button><button id="revbad" disabled>试试半个字</button></div><div class="lines spaced"><div><b>逐项取出字节</b><span class="mono" id="revhx"></span></div><div><b>千问还原文字</b><strong aria-label="千问还原文字" id="revdecoded" style="white-space:pre-wrap"></strong></div></div><p class="smtext" id="revnote"></p></section>
 <section class="panel spaced" id="embeddings">
 <div class="rowhead"><h2>把 3,584 个数排进 56 行</h2><div class="sidelink"><a href="watch.html#t=8035.04">▶　回看讲解　02:13:55</a></div></div>
 <p class="smtext">从以下七个实测词条中任选一行。把鼠标挪到色块上，或点选一格，右侧会显示该维度的原始数值。</p>
@@ -98,4 +98,4 @@
 </main>
 <footer class="frame"><a href="./#course">← 课程目录</a>　<a href="read.html" id="labRead">读本章讲稿</a><span>实验在浏览器里计算，输入内容不会上传。</span></footer>
 <noscript>互动实验需要浏览器启用 JavaScript。也可以<a href="files/lesson.txt">阅读讲稿</a>。</noscript>
-<script src="assets/qwen-data.js"></script><script src="assets/lab.js"></script></body></html>
+<script src="assets/lab.js?v=104814ccb9"></script></body></html>
