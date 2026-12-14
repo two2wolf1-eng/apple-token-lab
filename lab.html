@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102f37"><meta name="description" content="输一个字，查看 UTF-8 编码。修改六条样本，训练一个小型分词器。用千问实测编号和输入向量。">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>动手实验 · 从一盏灯到“苹果”</title>
+<link rel="icon" type="image/svg+xml" href="assets/apple.svg">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<meta property="og:title" content="动手实验 · 从一盏灯到“苹果”"><meta property="og:description" content="输一个字，查看 UTF-8 编码。修改六条样本，训练一个小型分词器。用千问实测编号和输入向量。">
+<meta property="og:type" content="website"><meta property="og:image" content="https://two2wolf1-eng.github.io/apple-token-lab/assets/poster.jpg">
+<meta property="og:locale" content="zh_CN">
+<link rel="stylesheet" href="assets/lab.css">
+</head>
+<body>
+<header class="bar"><div class="frame headin">
+<a class="brand" href="./"><img src="assets/apple.svg" width="35" height="37" alt=""><span>从一盏灯到“苹果”<small>动手实验</small></span></a>
+<nav aria-label="实验导航"><button type="button" data-go="unicode">UTF-8 拆解</button><button type="button" data-go="bpe" aria-current="page">五轮合并</button><button type="button" data-go="weights">千问实测</button><a class="goBack" href="./#labs" aria-label="返回首页">首页 ↗</a></nav>
+</div></header>
+<main class="frame">
+<section id="bpe" class="pane">
+<div class="intro"><div><p class="eyebrow">动手实验　 /　第 7 至 11 章</p><h1>从六条记录开始训练分词器</h1><p class="desc">从单个字节开始。每点一次“下一轮”，合并当前最常相邻的一对，看看哪些框消失了。</p></div>
+<div class="sidelink"><a href="watch.html#t=4094.0">▶　回看讲解　01:08:14</a></div></div>
+<div class="roundbox">
+<div class="controls"><div class="rdline"><span class="roundname" aria-label="当前轮次" id="current" aria-live="polite"></span><div class="steps" id="steps" aria-label="选择轮次"></div></div><div class="buttons"><button id="back">上一轮</button><button id="play">自动演示</button><button id="next" class="primary">下一轮</button></div></div>
+<div class="metrics">
+<div>词表条目 <b aria-label="词表条目" id="vcount"></b></div><div>实际种类 <b aria-label="实际种类" id="types"></b></div>
+<div>内容位置 <b id="length" aria-label="内容位置"></b></div><div>相邻对总数 <b id="pairs" aria-label="相邻对总数"></b></div>
+</div></div>
+<div class="cols"><section class="panel mainpanel"><div class="rowhead"><h2>逐条看合并</h2><div class="buttons compact" id="formats"><button data-fmt="label" aria-pressed="true">内容</button><button data-fmt="hex" aria-pressed="false">字节</button><button data-fmt="id" aria-pressed="false">编号</button></div></div>
+<div id="sentence" aria-label="本轮结果" class="sentence" aria-live="polite"></div>
+<div id="samples" class="samples" aria-label="当前记录"></div>
+<div id="details" class="info" aria-live="polite">点一个框，查看它的编号和原始字节。</div>
+</section>
+<aside class="panel countpanel"><div class="rowhead"><h2>相邻对统计</h2><span id="howmany" class="quiet"></span></div>
+<div id="recommend" aria-label="下一次合并"></div><div class="listbox"><table><thead><tr><th>当前的相邻对</th><th>次数</th></tr></thead><tbody id="freq"></tbody></table></div>
+<p class="smtext">只统计同一行内的邻居。频次并列时，按行从左到右，先遇到的优先。</p></aside>
+</div>
+<div class="cols second">
+<section class="panel"><h2>这五轮新增了哪些词条？</h2><div class="listbox wide"><table><thead><tr><th>新编号</th><th>两个来源编号</th><th>内容</th><th>替换次数</th></tr></thead><tbody id="merges"></tbody></table></div>
+<p class="smtext" id="note"></p></section>
+<section aria-label="编辑训练记录" class="panel" id="editpane"><h2>换几条记录，再试一次</h2><p class="smtext">每行一条，空格也算。最多 16 行、256 个字节。</p><textarea id="corpus" aria-label="训练记录" rows="6" maxlength="256" spellcheck="false"></textarea><div class="buttons spaced"><button class="primary" id="retrain">重新统计</button><button id="reset">恢复六条原文</button></div><div class="buttons gap"><button id="addEnglish">再加两条“英”</button><button id="aaa">试试 AAA</button></div><p id="editing" class="smtext" aria-live="polite"></p></section></div>
+<section class="panel spaced" id="probe"><div class="rowhead"><h2>试一试没见过的新词</h2><div class="sidelink"><a href="watch.html#t=5921.84">▶　回看讲解　01:38:41</a></div></div>
+<p class="smtext" id="proberound"></p>
+<div class="buttons spaced"><input id="probeinput" aria-label="验证新词" value="英果" maxlength="60" spellcheck="false" style="flex:1 1 210px;min-width:0">
+<button data-word="英果">英果</button><button data-word="苹果">苹果</button><button data-word="一盏灯🍎">一盏灯🍎</button></div>
+<div class="lines spaced" aria-live="polite">
+<div><b>Token ID</b><span aria-label="新词编号" class="mono" id="testids"></span></div>
+<div><b>字节片段</b><span class="mono" id="testparts"></span></div>
+<div><b>按字节还原</b><strong aria-label="按字节还原" id="returned" style="white-space:pre-wrap"></strong></div>
+</div>
+<p id="roundok" class="smtext"></p></section>
+
+</section>
+<section class="pane" id="unicode" hidden>
+<div class="intro"><div><p class="eyebrow">动手实验　 /　第 4 至 6 章</p><h1>把一个码点装进字节</h1><p class="desc">选一个字，看它的二进制位怎样分组。橙色的位标记结构，青色的位装入码点数据。</p></div><div class="sidelink"><a href="watch.html#t=2881.32">▶　回看讲解　00:48:01</a></div></div>
+<div class="panel"><div class="buttons utfhead"><input type="text" aria-label="待拆解文字" id="uinput" maxlength="56" value="苹" spellcheck="false" placeholder="输入一个或多个字"><button data-u="苹">苹</button><button data-u="英">英</button><button data-u="果">果</button><button data-u="A">A</button><button data-u="é">é</button><button data-u="😀">😀</button><button data-u="A苹果B">A苹果B</button></div>
+<div id="uchars" class="buttons spaced"></div><p id="utotal" class="smtext"></p></div>
+<div class="utwo spaced" id="uresult">
+<div class="panel ucard"><div class="uch" id="uchar"></div><div id="ucp" class="mono" aria-label="字符码点"></div><p class="smtext" id="udec"></p><div class="uinfo"><span>UTF-8 十六进制</span><b id="uhex" aria-label="编码字节"></b></div></div>
+<div class="panel"><div class="rowhead"><h2>从左到右，逐个字节读</h2><div class="legend"><span class="pre">固定前缀</span><span class="dat">实际数据</span></div></div>
+<div id="bitlines" class="spaced"></div><p class="smtext" id="unote"></p></div>
+</div>
+<section class="panel spaced" id="math"><h2>反过来，去掉结构位</h2>
+<div id="rev" class="lines spaced"></div><p class="smtext">这里按 Unicode 码点逐个演示。一个看起来完整的字符有时会含多个码点。此处用浏览器的 UTF-8 编码器生成合法字节，反算公式用于说明数据位怎样组合。</p></section>
+</section>
+
+<section id="weights" class="pane" hidden>
+<div class="intro"><div><p class="eyebrow">动手实验　 /　第 12 至 15 章</p><h1>在千问里，查出“苹果”那一行</h1><p class="desc">固定使用 Qwen2.5-7B-Instruct 的公开版本。先看分词编号，再去输入嵌入矩阵中查一行真实参数。</p></div><div class="sidelink"><a href="watch.html#t=6369.16">▶　回看讲解　01:46:09</a></div></div>
+<section class="panel"><div class="rowhead"><h2>一段文字，怎样变成编号？</h2><span class="quiet">无聊天模板　/　不自动添加标记</span></div>
+<div class="buttons spaced" id="qexamples"></div>
+<div id="qcustom"><textarea id="qs" rows="2" maxlength="240" aria-label="千问自由分词" placeholder="输入中文、英文、符号或数字，立即计算" spellcheck="false">苹果</textarea><p class="smtext" id="qstats"></p></div>
+<div class="lines spaced"><div><b>千问 Token ID</b><span class="mono" id="qids" aria-label="当前千问编号"></span></div><div><b>分词结果</b><div id="qoutput" class="tokline"></div></div></div>
+<p class="smtext" id="qbytes"></p><p class="smtext" id="qhint"></p><details id="trace"><summary>查看合并经过</summary><div class="listbox wide"><table><thead><tr><th>步骤</th><th>合并内容</th><th>规则顺序</th><th>新编号</th></tr></thead><tbody id="qtrace"></tbody></table></div><p class="smtext">按预分词片段分别回放，规则顺序从 0 开始。小的数字先执行。这里只能看到现成的合并规则，无法反推出原训练频次。</p></details>
+</section>
+<section class="panel spaced" id="reverseLookup"><div class="rowhead"><h2>把编号还原成文字</h2><div class="sidelink"><a href="watch.html#t=6667.32">▶　回看讲解　01:51:07</a></div></div><p class="smtext">可以输入一个编号，也可以输入一串编号。每个编号查出一段字节，再把整串字节一次性解码。</p><div class="buttons spaced"><input type="text" value="104167" aria-label="按千问编号反查" id="revinput" maxlength="900" autocomplete="off" spellcheck="false" style="flex:1 1 220px"><button id="revcopy">填入上面的编号</button><button id="revsingle">只查 104167</button><button id="revbad">试试半个字</button></div><div class="lines spaced"><div><b>逐项取出字节</b><span class="mono" id="revhx"></span></div><div><b>千问还原文字</b><strong aria-label="千问还原文字" id="revdecoded" style="white-space:pre-wrap"></strong></div></div><p class="smtext" id="revnote"></p></section>
+<section class="panel spaced" id="embeddings">
+<div class="rowhead"><h2>把 3,584 个数排进 56 行</h2><div class="sidelink"><a href="watch.html#t=8035.04">▶　回看讲解　02:13:55</a></div></div>
+<p class="smtext">从以下七个实测词条中任选一行。把鼠标挪到色块上，或点选一格，右侧会显示该维度的原始数值。</p>
+<div class="weightszone"><div class="mapbox"><canvas id="heat" width="1024" height="896" tabindex="0" aria-label="输入向量热力图，用上下左右键切换维度"></canvas>
+<div class="ramp"></div><div class="maplegend"><span id="neg"></span><span>0</span><span id="pos"></span></div></div>
+<div class="inspect">
+<label for="wtok">选择输入向量</label><select id="wtok" aria-label="选择输入向量"></select>
+<div class="dimhead"><b id="wtxt"></b><span id="wposition"></span></div>
+<output id="wval" aria-label="选中维度的值"></output>
+<input id="dimslider" type="range" min="1" max="3584" step="1" value="1" aria-label="切换维度">
+<div class="buttons gap"><button data-dim="1">第 1 维</button><button data-dim="65">第 65 维</button><button data-dim="3584">第 3584 维</button></div>
+<p class="smtext" id="dimdesc"></p>
+<div class="minis" id="minis"></div><div class="buttons spaced"><button id="savevec">导出这一行 CSV</button></div>
+<p class="smtext">56 × 64 只是一种排版。颜色按当前行的最大绝对值缩放。横向相邻的格子在原向量中相差一维，正下方相差 64 维。</p>
+</div></div>
+</section>
+<details class="panel spaced"><summary>数据来源、复核范围与许可</summary>
+<p class="smtext">数据来自 <a href="https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/tree/a09a35458c702b33eeacc393d103063234e8bc28" target="_blank" rel="noopener">Qwen2.5-7B-Instruct 的固定版本</a>。词元编号和合并优先顺序取自 <a href="https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/blob/a09a35458c702b33eeacc393d103063234e8bc28/tokenizer.json" target="_blank" rel="noopener">tokenizer.json</a>。七行输入向量从 <a href="https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/blob/a09a35458c702b33eeacc393d103063234e8bc28/model-00001-of-00004.safetensors" target="_blank" rel="noopener">第一分片的 model.embed_tokens.weight</a> 原样截取，以小端 BF16 保存，每行 7,168 字节。此处展示查表结果，没有运行 Transformer，也没有重现千问的训练过程。</p><p class="smtext">Copyright 2024 Alibaba Cloud. Apache License 2.0. 本页已将公开分词器的 151,387 条合并规则转换为整数对，另含 256 个基础字节编号、22 个新增标记与七行输入向量。浏览器在本机执行相同顺序的 BPE，并对普通文本做 NFC 规范化。对于刚加入 Unicode 的字符，浏览器与原工具所用的 Unicode 版本可能造成切分差异。输入框会把粘贴的换行统一为 LF。</p><pre id="lic"></pre></details>
+</section>
+
+
+</main>
+<footer class="frame"><a href="./#course">← 课程目录</a>　<a href="read.html" id="labRead">读本章讲稿</a><span>实验在浏览器里计算，输入内容不会上传。</span></footer>
+<noscript>互动实验需要浏览器启用 JavaScript。也可以<a href="files/lesson.txt">阅读讲稿</a>。</noscript>
+<script src="assets/qwen-data.js"></script><script src="assets/lab.js"></script></body></html>

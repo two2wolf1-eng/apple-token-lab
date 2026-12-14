@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102f37"><meta name="description" content="连贯讲稿、原文对照和章末练习。随时回到每段讲解对应的视频画面。">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>图文讲稿 · 从一盏灯到“苹果”</title>
+<link rel="icon" type="image/svg+xml" href="assets/apple.svg">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<meta property="og:title" content="图文讲稿 · 从一盏灯到“苹果”"><meta property="og:description" content="连贯讲稿、原文对照和章末练习。随时回到每段讲解对应的视频画面。">
+<meta property="og:type" content="website"><meta property="og:image" content="https://two2wolf1-eng.github.io/apple-token-lab/assets/poster.jpg">
+<meta property="og:locale" content="zh_CN">
+<link rel="stylesheet" href="assets/book.css">
+</head>
+<body>
+<header>
+  <div id="mast">
+    <a class="logo" href="./" title="返回课程首页"><img src="assets/apple.svg" width="27" height="31" alt="">从一盏灯到“苹果”</a>
+    <button class="mobile" id="menu" aria-controls="sidebar" aria-expanded="false">☰　目录</button>
+    <div class="views" aria-label="选择阅读版本"><button data-mode="talk" aria-pressed="true">连贯口播</button><button data-mode="both">原文＋扩讲</button><button data-mode="origin">只看原文</button></div>
+    <div class="type" aria-label="调整正文字号"><button id="shrink" aria-label="缩小字号">A−</button><button id="grow" aria-label="放大字号">A＋</button></div>
+  </div>
+  <div class="track"><i id="progress"></i></div>
+</header>
+<div class="layout">
+<div id="veil" hidden></div>
+<aside id="sidebar">
+  <div class="navhead"><a class="mobileHome" href="./">← 首页</a><b>篇目</b><button class="mobile" id="closemenu" aria-label="关闭目录">收起</button></div>
+  <label class="search"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M11 11l5 5" stroke="currentColor" stroke-width="1.7"/></svg><input id="query" type="search" placeholder="搜索全篇口播" aria-label="搜索全篇口播" autocomplete="off"></label>
+  <nav id="chapterlist" aria-label="章节目录"></nav><div id="results" hidden></div>
+  <button class="bookmark" id="readmark" hidden>回到书签</button>
+</aside>
+<main id="main" tabindex="-1">
+  <nav aria-label="课程导航" class="bookNav"><a href="./">← 课程首页</a><a id="jumpVideo" href="watch.html">播放本章</a><a id="jumpLab" href="lab.html">课堂实验</a></nav>
+  <div class="overline" id="overline"></div>
+  <div class="modeinfo" id="noteline" hidden></div>
+  <article id="story" aria-label="讲解正文"></article>
+  <section id="quiz" class="quiz"></section>
+  <div id="turn"><button id="prev">←　上一章</button><button id="bookmark">记下读到的位置</button><button id="next">下一章　→</button></div>
+  <div id="note" role="status"></div>
+  <footer><a href="./#course">返回课程目录</a>　 ·　 <a href="files/lesson.docx" download>下载完整讲稿</a></footer>
+</main>
+<aside id="sideinfo">
+  <div class="aside-label">第一性原理</div>
+  <p class="define">先找到确定的事实和必须满足的条件，再从这里一步步推回去。</p>
+  <div class="thought" id="thought"></div>
+  <nav id="localnav" aria-label="本章小节"></nav>
+  <button class="bookmark" id="here">在这里留个书签</button>
+  <div id="markstatus" aria-live="polite"></div>
+</aside>
+</div>
+<noscript>交互阅读需要 JavaScript。也可以<a href="files/lesson.txt">打开纯文字讲稿</a>。</noscript>
+<script src="assets/book-data.js"></script><script src="assets/book.js"></script></body></html>
